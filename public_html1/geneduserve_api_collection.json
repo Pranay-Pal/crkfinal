@@ -1,0 +1,459 @@
+{
+    "info": {
+        "_postman_id": "geneduserve_api_collection",
+        "name": "GenEduServe API",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "https://salmon-louse-883766.hostingersite.com",
+            "type": "string"
+        },
+        {
+            "key": "token",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "studentId",
+            "value": "1",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "Auth",
+            "item": [
+                {
+                    "name": "Login",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "if (jsonData.status === true && jsonData.token) {",
+                                    "    pm.collectionVariables.set(\"token\", jsonData.token);",
+                                    "    if (jsonData.data && jsonData.data.student_id) {",
+                                    "        pm.collectionVariables.set(\"studentId\", jsonData.data.student_id);",
+                                    "    }",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"student@example.com\",\n    \"password\": \"password\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api_auth/login",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_auth",
+                                "login"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Forgot Password",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"username\": \"student@example.com\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api_auth/forgot_password",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_auth",
+                                "forgot_password"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_auth/logout",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_auth",
+                                "logout"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Parent / Student",
+            "item": [
+                {
+                    "name": "My Children",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/my_children",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "my_children"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Dashboard",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/dashboard?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "dashboard"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Teachers",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/teachers?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "teachers"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Subjects",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/subjects?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "subjects"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Class Schedule",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/class_schedule?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "class_schedule"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Attachments",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/attachments?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "attachments"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Library Books",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/book_list?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "book_list"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Issued Books",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/book_issued?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "book_issued"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Leave Requests",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/leave_request?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "leave_request"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Apply Leave",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "leave_category",
+                                    "value": "1",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "start_date",
+                                    "value": "2023-11-01",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "end_date",
+                                    "value": "2023-11-02",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "reason",
+                                    "value": "Fever",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/leave_request",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "leave_request"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Homework",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}",
+                                "type": "text"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/api_parent/homework?student_id={{studentId}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api_parent",
+                                "homework"
+                            ],
+                            "query": [
+                                {
+                                    "key": "student_id",
+                                    "value": "{{studentId}}"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

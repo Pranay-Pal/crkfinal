@@ -130,5 +130,14 @@ if (!empty($saas_default) && $saas_default == true) {
 } else {
 	$route['default_controller'] = 'home';
 }
+$route['api_auth'] = 'api_auth';
+$route['api_auth/(:any)'] = 'api_auth/$1';
+$route['api_student'] = 'api_student';
+$route['api_student/(:any)'] = 'api_student/$1';
+$route['api_parent'] = 'api_parent';
+$route['api_parent/(:any)'] = 'api_parent/$1';
+$route['api_employee'] = 'api_employee';
+$route['api_employee/(:any)'] = 'api_employee/$1';
+
 $route['(:any)'] = 'home/index/$1';
 $route['translate_uri_dashes'] = FALSE;

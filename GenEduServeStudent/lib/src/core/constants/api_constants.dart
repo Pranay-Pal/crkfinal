@@ -1,6 +1,5 @@
 class ApiConstants {
-  // TODO: Replace with the actual domain
-  static const String baseUrl = 'https://demo.geneduserve.com';
+  static const String baseUrl = 'https://salmon-louse-883766.hostingersite.com';
 
   // Auth Endpoints
   static const String login = '/api_auth/login';

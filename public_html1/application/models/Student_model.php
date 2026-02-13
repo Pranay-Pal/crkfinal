@@ -267,12 +267,13 @@ class Student_model extends MY_Model
 
     public function getFeeProgress($id)
     {
+        $session_id = get_session_id();
         $this->db->select('IFNULL(SUM(gd.amount), 0) as totalfees,IFNULL(SUM(p.amount), 0) as totalpay,IFNULL(SUM(p.discount),0) as totaldiscount');
         $this->db->from('fee_allocation as a');
         $this->db->join('fee_groups_details as gd', 'gd.fee_groups_id = a.group_id', 'inner');
         $this->db->join('fee_payment_history as p', 'p.allocation_id = a.id and p.type_id = gd.fee_type_id', 'left');
         $this->db->where('a.student_id', $id);
-        $this->db->where('a.session_id', get_session_id());
+        $this->db->where('a.session_id', $session_id);
         $r = $this->db->get()->row_array();
         $total_amount = floatval($r['totalfees']);
         $total_paid = floatval($r['totalpay'] + $r['totaldiscount']);

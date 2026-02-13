@@ -178,6 +178,11 @@ function get_global_setting($name = '')
     $CI->db->select($name);
     $query = $CI->db->get('global_settings');
 
+    if (!$query) {
+        $error = $CI->db->error();
+        throw new Exception('Database Error in get_global_setting: ' . $error['message']);
+    }
+
     if ($query->num_rows() > 0) {
         $row = $query->row();
         return $row->$name;

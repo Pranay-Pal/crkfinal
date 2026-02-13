@@ -37,22 +37,24 @@ class Dashboard_model extends CI_Model
 
     public function getMonthlyPayment($id = '')
     {
+        $session_id = get_session_id();
         $this->db->select('IFNULL(sum(h.amount),0) as amount');
         $this->db->from('fee_allocation as fa');
         $this->db->join('fee_payment_history as h', 'h.allocation_id = fa.id', 'left');
-        $this->db->where("h.date BETWEEN DATE_SUB(CURDATE(),INTERVAL 1 MONTH) AND CURDATE() AND fa.student_id = " . $this->db->escape($id) . " AND fa.session_id = " . $this->db->escape(get_session_id()));
+        $this->db->where("h.date BETWEEN DATE_SUB(CURDATE(),INTERVAL 1 MONTH) AND CURDATE() AND fa.student_id = " . $this->db->escape($id) . " AND fa.session_id = " . $this->db->escape($session_id));
         return $this->db->get()->row()->amount;
     }
 
     /* annual academic fees summary charts */
     public function annualFeessummaryCharts($branchID = '', $studentID = '')
     {
+        $session_id = get_session_id();
         $total_fee = array();
         $total_paid = array();
         $total_due = array();
         $year = date("Y");
         for ($month = 1; $month <= 12; $month++) {
-            $sql = "SELECT `fa`.`id` as `allocation_id`,`gd`.`fee_type_id`,`gd`.`amount` FROM `fee_allocation` as `fa` INNER JOIN `fee_groups_details` as `gd` ON `gd`.`fee_groups_id` = `fa`.`group_id` WHERE MONTH(`gd`.`due_date`) = " . $this->db->escape($month) . " AND YEAR(`gd`.`due_date`) = '$year' AND `fa`.`session_id` = " . $this->db->escape(get_session_id());
+            $sql = "SELECT `fa`.`id` as `allocation_id`,`gd`.`fee_type_id`,`gd`.`amount` FROM `fee_allocation` as `fa` INNER JOIN `fee_groups_details` as `gd` ON `gd`.`fee_groups_id` = `fa`.`group_id` WHERE MONTH(`gd`.`due_date`) = " . $this->db->escape($month) . " AND YEAR(`gd`.`due_date`) = '$year' AND `fa`.`session_id` = " . $this->db->escape($session_id);
             if (!empty($branchID)) {
                 $sql .= " AND `fa`.`branch_id` = " . $this->db->escape($branchID);
             }
@@ -84,10 +86,11 @@ class Dashboard_model extends CI_Model
     /* student annual attendance charts */
     public function getStudentAttendance($studentID = '')
     {
+        $session_id = get_session_id();
         $total_present = array();
         $total_absent = array();
         $total_late = array();
-        $enrollID = $this->db->select('id')->where(['student_id' => $studentID, 'session_id' => get_session_id()])->get('enroll')->row()->id;
+        $enrollID = $this->db->select('id')->where(['student_id' => $studentID, 'session_id' => $session_id])->get('enroll')->row()->id;
         for ($month = 1; $month <= 12; $month++):
             $total_present[] = $this->db->query("SELECT id FROM student_attendance WHERE MONTH(date) = " . $this->db->escape($month) . " AND YEAR(date) = YEAR(CURDATE()) AND status = 'P' AND enroll_id = " . $this->db->escape($enrollID))->num_rows();
             $total_absent[] = $this->db->query("SELECT id FROM student_attendance WHERE MONTH(date) = " . $this->db->escape($month) . " AND YEAR(date) = YEAR(CURDATE()) AND status = 'A' AND enroll_id = " . $this->db->escape($enrollID))->num_rows();
@@ -100,9 +103,11 @@ class Dashboard_model extends CI_Model
         );
     }
 
-    public function get_monthly_attachments($id = '')
+    public function get_monthly_attachments($id = '', $branchID = null)
     {
-        $branchID = get_loggedin_branch_id();
+        if (empty($branchID)) {
+            $branchID = get_loggedin_branch_id();
+        }
         $classID = $this->db->select('class_id')->where('student_id', $id)->get('enroll')->row()->class_id;
         $this->db->select('id');
         $this->db->from('attachments');

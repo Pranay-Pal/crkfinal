@@ -74,6 +74,15 @@ if (is_dir($routes_path)) {
 	} 
 }
 
+$route['api_auth'] = 'api_auth';
+$route['api_auth/(:any)'] = 'api_auth/$1';
+$route['api_student'] = 'api_student';
+$route['api_student/(:any)'] = 'api_student/$1';
+$route['api_parent'] = 'api_parent';
+$route['api_parent/(:any)'] = 'api_parent/$1';
+$route['api_employee'] = 'api_employee';
+$route['api_employee/(:any)'] = 'api_employee/$1';
+
 $route['(:any)/authentication'] = 'authentication/index/$1';
 $route['(:any)/forgot'] = 'authentication/forgot/$1';
 $route['(:any)/teachers'] = 'home/teachers';

@@ -149,39 +149,64 @@ class Api_parent extends CI_Controller
      */
     public function my_children()
     {
-        $this->output->set_content_type('application/json');
-        
-        // 1. Verify Token
-        $token_data = $this->_verify_token();
-        
-        // Check if user is a parent (Role 6)
-        if ($token_data['role_id'] != 6) {
-             $this->output->set_status_header(403)
-                ->set_output(json_encode(['status' => false, 'message' => 'Access Denied: Only parents can access this API']));
-            return;
-        }
+        try {
+            log_message('error', 'Api_parent: my_children called');
+            $this->output->set_content_type('application/json');
+            
+            // 1. Verify Token
+            $token_data = $this->_verify_token();
+            log_message('error', 'Api_parent: token verified. User ID: ' . (isset($token_data['user_id']) ? $token_data['user_id'] : 'unset'));
+            
+            // Check if user is a parent (Role 6)
+            if ($token_data['role_id'] != 6) {
+                 $this->output->set_status_header(403)
+                    ->set_output(json_encode(['status' => false, 'message' => 'Access Denied: Only parents can access this API']));
+                return;
+            }
 
-        $parent_id = $token_data['user_id'];
-        
-        // 2. Fetch Children
-        $children = $this->parents_model->childsResult($parent_id);
-        
-        if (empty($children)) {
-             $this->output->set_output(json_encode(['status' => true, 'data' => [], 'message' => 'No children found']));
-             return;
-        }
+            $parent_id = $token_data['user_id'];
+            
+            // 2. Fetch Children
+            log_message('error', 'Api_parent: Fetching children for parent_id ' . $parent_id);
+            if (!isset($this->parents_model)) {
+                log_message('error', 'Api_parent: parents_model is not set!');
+                throw new Exception("parents_model is not loaded");
+            }
 
-        // 3. Format Data (Image URLs)
-        $formatted_children = [];
-        foreach ($children as $child) {
-            $child['photo'] = get_image_url('student', $child['photo']);
-            $formatted_children[] = $child;
-        }
+            $children = $this->parents_model->childsResult($parent_id);
+            log_message('error', 'Api_parent: Children fetched. Count: ' . (is_array($children) ? count($children) : 'not array'));
+            
+            if (empty($children)) {
+                 $this->output->set_output(json_encode(['status' => true, 'data' => [], 'message' => 'No children found']));
+                 return;
+            }
 
-        $this->output->set_output(json_encode([
-            'status' => true, 
-            'data' => $formatted_children
-        ]));
+            // 3. Format Data (Image URLs)
+            $formatted_children = [];
+            foreach ($children as $child) {
+                if (!function_exists('get_image_url')) {
+                     log_message('error', 'Api_parent: get_image_url function does not exist');
+                     throw new Exception("get_image_url helper function missing");
+                }
+                $child['photo'] = get_image_url('student', $child['photo']);
+                $formatted_children[] = $child;
+            }
+            
+            log_message('error', 'Api_parent: Sending successful response');
+
+            $this->output->set_output(json_encode([
+                'status' => true, 
+                'data' => $formatted_children
+            ]));
+        } catch (Throwable $e) {
+            log_message('error', 'Api_parent: CRASH :: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            $this->output->set_status_header(500)
+                ->set_content_type('application/json')
+                ->set_output(json_encode([
+                    'status' => false, 
+                    'message' => 'Server Error: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine()
+                ]));
+        }
     }
 
     /**
@@ -194,99 +219,111 @@ class Api_parent extends CI_Controller
      */
     public function dashboard()
     {
-        $user_data = $this->_verify_token();
-        $parent_id = $user_data['user_id']; // Changed from $user_data['id'] to $user_data['user_id'] based on _verify_token return
+        try {
+            $user_data = $this->_verify_token();
+            $parent_id = $user_data['user_id']; 
 
-        // Get student ID from request body (pushed from "My Children" selection)
-        // For GET request we might need it as query param
-        $student_id = $this->input->get('student_id');
+            // Get student ID from request body (pushed from "My Children" selection)
+            // For GET request we might need it as query param
+            $student_id = $this->input->get('student_id');
 
-        if (empty($student_id)) {
-            $this->output->set_status_header(400)
-                ->set_content_type('application/json')
-                ->set_output(json_encode(['status' => false, 'message' => 'Student ID is required']))
-                ->_display();
-            exit;
-        }
-
-        // Verify this student belongs to the parent
-        $children = $this->parents_model->childsResult($parent_id);
-        $is_valid_child = false;
-        foreach ($children as $child) {
-            if ($child['id'] == $student_id) {
-                $is_valid_child = true;
-                break;
+            if (empty($student_id)) {
+                $this->output->set_status_header(400)
+                    ->set_content_type('application/json')
+                    ->set_output(json_encode(['status' => false, 'message' => 'Student ID is required']))
+                    ->_display();
+                exit;
             }
-        }
 
-        if (!$is_valid_child) {
-            $this->output->set_status_header(403)
-                ->set_content_type('application/json')
-                ->set_output(json_encode(['status' => false, 'message' => 'Unauthorized access to this student']))
-                ->_display();
-            exit;
-        }
+            // Verify this student belongs to the parent
+            $children = $this->parents_model->childsResult($parent_id);
+            $is_valid_child = false;
+            foreach ($children as $child) {
+                if ($child['id'] == $student_id) {
+                    $is_valid_child = true;
+                    break;
+                }
+            }
 
-        $session_id = get_session_id();
+            if (!$is_valid_child) {
+                $this->output->set_status_header(403)
+                    ->set_content_type('application/json')
+                    ->set_output(json_encode(['status' => false, 'message' => 'Unauthorized access to this student']))
+                    ->_display();
+                exit;
+            }
 
-        // 1. Fee Progress
-        $fee_percentage = $this->student_model->getFeeProgress($student_id);
-        $fee_summary = $this->_get_fee_summary($student_id, $session_id); // Keep the detailed summary
-
-        // 2. Attendance Summary (Present, Absent, Late, Half Day)
-        $attendance_summary = $this->_get_attendance_summary($student_id, $session_id);
-
-        // 3. Recent Homework (Last 5)
-        // Need class_id and section_id for homework
-        $student_details_enroll = $this->_get_student_details($student_id); // Use the new private method
+            $session_id = get_session_id();
             
-        $recent_homework = [];
-        if ($student_details_enroll) {
-            $recent_homework = $this->_get_recent_homework($student_details_enroll['class_id'], $student_details_enroll['section_id'], $session_id);
-        }
+            // 1. Fee Progress
+            $fee_percentage = $this->student_model->getFeeProgress($student_id);
+            $fee_summary = $this->_get_fee_summary($student_id, $session_id); // Keep the detailed summary
 
-        // 4. Other Dashboard Metrics (Matching View)
-        $book_issued = $this->dashboard_model->getMonthlyBookIssued($student_id);
-        $get_monthly_payment = $this->dashboard_model->getMonthlyPayment($student_id);
-        $get_monthly_attachments = $this->dashboard_model->get_monthly_attachments($student_id);
-        
-        // Count events for the last month
-        $this->db->from('event');
-        $this->db->where('start_date BETWEEN DATE_SUB(CURDATE() ,INTERVAL 1 MONTH) AND CURDATE() AND branch_id = "'. $student_details_enroll['branch_id'] .'"');
-        $events_count = $this->db->get()->num_rows();
+            // 2. Attendance Summary (Present, Absent, Late, Half Day)
+            $attendance_summary = $this->_get_attendance_summary($student_id, $session_id);
 
-
-        // Fetch full student details for the dashboard display
-        $student_full_details = null;
-        foreach ($children as $child) { // Re-use children data to get full details
-            if ($child['id'] == $student_id) {
-                $student_full_details = $child;
-                $student_full_details['photo'] = get_image_url('student', $student_full_details['photo']);
-                break;
+            // 3. Recent Homework (Last 5)
+            // Need class_id and section_id for homework
+            $student_details_enroll = $this->_get_student_details($student_id); // Use the new private method
+                
+            $recent_homework = [];
+            if ($student_details_enroll) {
+                $recent_homework = $this->_get_recent_homework($student_details_enroll['class_id'], $student_details_enroll['section_id'], $session_id);
             }
+
+            // 4. Other Dashboard Metrics (Matching View)
+            $book_issued = $this->dashboard_model->getMonthlyBookIssued($student_id);
+            $get_monthly_payment = $this->dashboard_model->getMonthlyPayment($student_id);
+            $get_monthly_attachments = $this->dashboard_model->get_monthly_attachments($student_id, $student_details_enroll['branch_id']);
+            
+            // Count events for the last month
+            $this->db->from('event');
+            $this->db->where('start_date BETWEEN DATE_SUB(CURDATE() ,INTERVAL 1 MONTH) AND CURDATE() AND branch_id = "'. $student_details_enroll['branch_id'] .'"');
+            $events_count = $this->db->get()->num_rows();
+
+
+            // Fetch full student details for the dashboard display
+            $student_full_details = null;
+            foreach ($children as $child) { // Re-use children data to get full details
+                if ($child['id'] == $student_id) {
+                    $student_full_details = $child;
+                    $student_full_details['photo'] = get_image_url('student', $student_full_details['photo']);
+                    break;
+                }
+            }
+
+            $dashboard_data = [
+                'student' => $student_full_details,
+                'homework' => $recent_homework,
+                'attendance' => $attendance_summary,
+                'fees' => $fee_summary,
+                'stats' => [
+                    'monthly_book_issued' => $book_issued,
+                    'monthly_payment' => $get_monthly_payment,
+                    'monthly_attachments' => $get_monthly_attachments,
+                    'monthly_events' => $events_count
+                ],
+                'charts' => [
+                    'annual_fee_summary' => $this->dashboard_model->annualFeessummaryCharts($student_details_enroll['branch_id'], $student_id),
+                    'annual_attendance_overview' => $this->dashboard_model->getStudentAttendance($student_id)
+                ]
+            ];
+
+            $this->output
+                ->set_content_type('application/json')
+                ->set_output(json_encode([
+                    'status' => true,
+                    'data' => $dashboard_data
+                ]));
+        } catch (Throwable $e) {
+            log_message('error', 'Api_parent: DASHBOARD CRASH :: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            $this->output->set_status_header(500)
+                ->set_content_type('application/json')
+                ->set_output(json_encode([
+                    'status' => false, 
+                    'message' => 'Dashboard Error: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine()
+                ]));
         }
-
-        $dashboard_data = [
-            'student' => $student_full_details,
-            'homework' => $recent_homework,
-            'stats' => [
-                'monthly_book_issued' => $book_issued,
-                'monthly_payment' => $get_monthly_payment,
-                'monthly_attachments' => $get_monthly_attachments,
-                'monthly_events' => $events_count
-            ],
-            'charts' => [
-                'annual_fee_summary' => $this->dashboard_model->annualFeessummaryCharts($student_details_enroll['branch_id'], $student_id),
-                'annual_attendance_overview' => $this->dashboard_model->getStudentAttendance($student_id)
-            ]
-        ];
-
-        $this->output
-            ->set_content_type('application/json')
-            ->set_output(json_encode([
-                'status' => true,
-                'data' => $dashboard_data
-            ]));
     }
 
     /**
@@ -297,51 +334,67 @@ class Api_parent extends CI_Controller
      */
     public function teachers()
     {
-        $user_data = $this->_verify_token();
-        $student_id = $this->input->get('student_id');
+        try {
+            $user_data = $this->_verify_token();
+            $student_id = $this->input->get('student_id');
 
-        if (!$this->_validate_parent_child($user_data['user_id'], $student_id)) { // Changed from $user_data['id']
-            return;
-        }
-
-        $student_details = $this->_get_student_details($student_id);
-        if (empty($student_details)) {
-             $this->output->set_status_header(404)
-                ->set_content_type('application/json')
-                ->set_output(json_encode(['status' => false, 'message' => 'Student enrollment not found']))
-                ->_display();
-            exit;
-        }
-
-        $branch_id = $student_details['branch_id'];
-        $teachers = $this->userrole_model->getTeachersList($branch_id);
-        $school_config = $this->app_lib->getSchoolConfig($branch_id, 'teacher_mobile_visible,teacher_email_visible'); // Pass branch_id if multi-branch, though getSchoolConfig first param is usually branch_id
-        
-        // Format response
-        $data = [];
-        foreach($teachers as $teacher) {
-            $row = [
-                'id' => $teacher->id,
-                'name' => $teacher->name,
-                'department' => $teacher->department_name,
-                'designation' => $teacher->designation_name,
-                'photo' => get_image_url('staff', $teacher->photo)
-            ];
-
-            if (isset($school_config->teacher_email_visible) && $school_config->teacher_email_visible == 1) {
-                $row['email'] = $teacher->email;
+            if (!$this->_validate_parent_child($user_data['user_id'], $student_id)) {
+                return;
             }
 
-            if (isset($school_config->teacher_mobile_visible) && $school_config->teacher_mobile_visible == 1) {
-                $row['mobile_no'] = $teacher->mobileno;
+            $student_details = $this->_get_student_details($student_id);
+            if (empty($student_details)) {
+                $this->output->set_status_header(404)
+                    ->set_content_type('application/json')
+                    ->set_output(json_encode(['status' => false, 'message' => 'Student enrollment not found']))
+                    ->_display();
+                exit;
+            }
+
+            $branch_id = $student_details['branch_id'];
+            $teachers = $this->userrole_model->getTeachersList($branch_id);
+            
+            // Check if app_lib is loaded
+            if (!isset($this->app_lib)) {
+                 $this->load->library('app_lib');
             }
             
-            $data[] = $row;
-        }
+            $school_config = $this->app_lib->getSchoolConfig($branch_id, 'teacher_mobile_visible,teacher_email_visible');
+            
+            // Format response
+            $data = [];
+            foreach($teachers as $teacher) {
+                $row = [
+                    'id' => $teacher->id,
+                    'name' => $teacher->name,
+                    'department' => $teacher->department_name,
+                    'designation' => $teacher->designation_name,
+                    'photo' => get_image_url('staff', $teacher->photo)
+                ];
 
-        $this->output
-            ->set_content_type('application/json')
-            ->set_output(json_encode(['status' => true, 'data' => $data]));
+                if (isset($school_config->teacher_email_visible) && $school_config->teacher_email_visible == 1) {
+                    $row['email'] = $teacher->email;
+                }
+
+                if (isset($school_config->teacher_mobile_visible) && $school_config->teacher_mobile_visible == 1) {
+                    $row['mobile_no'] = $teacher->mobileno;
+                }
+                
+                $data[] = $row;
+            }
+
+            $this->output
+                ->set_content_type('application/json')
+                ->set_output(json_encode(['status' => true, 'data' => $data]));
+        } catch (Throwable $e) {
+            log_message('error', 'Api_parent: TEACHERS CRASH :: ' . $e->getMessage());
+            $this->output->set_status_header(500)
+                ->set_content_type('application/json')
+                ->set_output(json_encode([
+                    'status' => false, 
+                    'message' => 'Teachers Error: ' . $e->getMessage()
+                ]));
+        }
     }
 
     /**
@@ -368,6 +421,7 @@ class Api_parent extends CI_Controller
             exit;
         }
 
+        $session_id = get_session_id();
         $this->db->select('sa.subject_id, s.name as subject_name, s.subject_code, s.subject_type, t.name as teacher_name');
         $this->db->from('subject_assign as sa');
         $this->db->join('subject as s','s.id = sa.subject_id', 'left');
@@ -378,7 +432,7 @@ class Api_parent extends CI_Controller
          // However, some schools assign subjects per section. But the original view code only checks class_id.
          // Wait, Subject_model::getSubjectByClassSection takes both.
          // Let's stick to the view 'userrole/subject' logic which uses 'subject_assign' table and filters by class_id only.
-        $this->db->where('sa.session_id', get_session_id()); // Ensure session match
+        $this->db->where('sa.session_id', $session_id); // Ensure session match
         $subjects = $this->db->get()->result_array();
 
         $this->output
@@ -410,13 +464,14 @@ class Api_parent extends CI_Controller
             exit;
         }
 
+        $session_id = get_session_id();
         $this->db->select('t.*, s.name as subject_name, st.name as teacher_name');
         $this->db->from('timetable_class as t');
         $this->db->join('subject as s', 's.id = t.subject_id', 'left');
         $this->db->join('staff as st', 'st.id = t.teacher_id', 'left');
         $this->db->where('t.class_id', $student_details['class_id']);
         $this->db->where('t.section_id', $student_details['section_id']); // Schedule is definitely section specific
-        $this->db->where('t.session_id', get_session_id());
+        $this->db->where('t.session_id', $session_id);
         $this->db->order_by('t.day', 'asc'); // Ordering by day is tricky string wise, but let's just dump and sort in FE or handle structure here.
         // The view groups by day. Let's return the raw list or grouped? 
         // View logic: iterates $days array.
@@ -465,6 +520,7 @@ class Api_parent extends CI_Controller
             return;
         }
 
+        $student_details = $this->_get_student_details($student_id);
         $student_details = $this->_get_student_details($student_id);
         if (empty($student_details)) {
              $this->output->set_status_header(404)
@@ -554,12 +610,13 @@ class Api_parent extends CI_Controller
         }
 
         // Logic from Dashboard_model::getMonthlyBookIssued but for listing
+        $session_id = get_session_id();
         $this->db->select('bi.*, b.title, b.cover, b.isbn_no, b.author');
         $this->db->from('book_issues as bi');
         $this->db->join('book as b', 'b.id = bi.book_id', 'left');
         $this->db->where('bi.user_id', $student_id);
         $this->db->where('bi.role_id', 7); // Student Role
-        $this->db->where('bi.session_id', get_session_id());
+        $this->db->where('bi.session_id', $session_id);
         $this->db->order_by('bi.id', 'desc');
         $issued = $this->db->get()->result_array();
 
@@ -576,6 +633,13 @@ class Api_parent extends CI_Controller
 
     private function _get_fee_summary($student_id, $session_id)
     {
+        // Session ID passed as argument, so it is safe.
+        // But let's check if it calls anything else that queries DB.
+        // It does standard CI query. Safe if $session_id is passed correctly.
+        // Wait, dashboard() calls this. dashboard() calls get_session_id() AFTER verifying child.
+        // In dashboard(), I moved get_session_id() up? No wait, in previous step I didn't touch dashboard().
+        // Let's check dashboard() again in the next tool call properly.
+        // Actually, let's fix dashboard() first.
         $this->db->select('IFNULL(SUM(gd.amount), 0) as total_amount, IFNULL(SUM(p.amount), 0) as total_paid, IFNULL(SUM(p.discount),0) as total_discount');
         $this->db->from('fee_allocation as a');
         $this->db->join('fee_groups_details as gd', 'gd.fee_groups_id = a.group_id', 'inner');
@@ -710,7 +774,10 @@ class Api_parent extends CI_Controller
         $end_date = $this->input->post('end_date');
         $reason = $this->input->post('reason');
         
+        $reason = $this->input->post('reason');
+        
         $apply_date = date("Y-m-d H:i:s");
+        $session_id = get_session_id();
         $datetime1 = new DateTime($start_date);
         $datetime2 = new DateTime($end_date);
         $leave_days = $datetime2->diff($datetime1)->format("%a") + 1;
@@ -739,7 +806,7 @@ class Api_parent extends CI_Controller
         $arrayData = array(
             'user_id' => $student_id,
             'role_id' => 7,
-            'session_id' => get_session_id(),
+            'session_id' => $session_id,
             'category_id' => $leave_type_id,
             'reason' => $reason,
             'branch_id' => $student_details['branch_id'],
@@ -782,6 +849,7 @@ class Api_parent extends CI_Controller
         }
 
         // Logic adapted from Userrole_model::getHomeworkListDT
+        $session_id = get_session_id();
         $this->db->select('homework.*, subject.name as subject_name, subject.subject_code, he.status as ev_status, he.remark as ev_remarks, he.rank');
         $this->db->from('homework');
         // Join Enroll to ensure class/section match (Though we can just use class_id/section_id from details directly)
@@ -792,7 +860,7 @@ class Api_parent extends CI_Controller
         
         $this->db->where('homework.class_id', $student_details['class_id']);
         $this->db->where('homework.section_id', $student_details['section_id']);
-        $this->db->where('homework.session_id', get_session_id());
+        $this->db->where('homework.session_id', $session_id);
         $this->db->where('homework.status', 1); // Published
         $this->db->order_by('homework.date_of_homework', 'desc');
         
@@ -826,5 +894,51 @@ class Api_parent extends CI_Controller
         $this->output
             ->set_content_type('application/json')
             ->set_output(json_encode(['status' => true, 'data' => $data]));
+    }
+
+
+    // --- Private Helper Methods ---
+
+    private function _get_student_details($student_id)
+    {
+        $session_id = get_session_id();
+        $this->db->select('e.class_id, e.section_id, e.branch_id, e.id as enroll_id');
+        $this->db->from('enroll as e');
+        $this->db->where('e.student_id', $student_id);
+        $this->db->where('e.session_id', $session_id);
+        return $this->db->get()->row_array();
+    }
+
+    private function _validate_parent_child($parent_id, $student_id)
+    {
+        if (empty($student_id)) {
+            $this->output->set_status_header(400)
+                ->set_content_type('application/json')
+                ->set_output(json_encode(['status' => false, 'message' => 'Student ID is required']));
+            $this->output->_display();
+            exit;
+        }
+
+        // Verify this student belongs to the parent
+        $children = $this->parents_model->childsResult($parent_id);
+        $is_valid_child = false;
+        if (!empty($children)) {
+            foreach ($children as $child) {
+                if ($child['id'] == $student_id) {
+                    $is_valid_child = true;
+                    break;
+                }
+            }
+        }
+
+        if (!$is_valid_child) {
+            $this->output->set_status_header(403)
+                ->set_content_type('application/json')
+                ->set_output(json_encode(['status' => false, 'message' => 'Unauthorized access to this student']));
+            $this->output->_display();
+            exit;
+        }
+
+        return true;
     }
 }

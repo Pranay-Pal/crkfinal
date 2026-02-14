@@ -17,6 +17,7 @@ class Alumni extends Admin_Controller
     {
         parent::__construct();
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
         $this->load->model('alumni_model');
         $this->load->model('dashboard_model');
     }
@@ -296,6 +297,7 @@ class Alumni extends Admin_Controller
                     }
                     foreach ($studentsArray as $key => $value) {
                         $this->sms_model->alumniEvent($value);
+                        $this->whatsapp_model->alumniEvent($value);
                     }
                 }
                 set_alert('success', translate('information_has_been_saved_successfully'));

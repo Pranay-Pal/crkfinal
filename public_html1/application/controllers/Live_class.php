@@ -18,6 +18,7 @@ class Live_class extends Admin_Controller
         parent::__construct();
         $this->load->model('live_class_model');
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
     }
 
     /* live class form validation rules */
@@ -148,6 +149,7 @@ class Live_class extends Admin_Controller
                                 $row['end_time'] = date("h:i A", strtotime($post['time_end']));
                                 $row['host_by'] = $this->session->userdata('name');
                                 $this->sms_model->sendLiveClass($row);
+                                $this->whatsapp_model->sendLiveClass($row);
                             }
                         }
                     }

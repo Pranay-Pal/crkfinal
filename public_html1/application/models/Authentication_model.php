@@ -18,11 +18,22 @@ class Authentication_model extends MY_Model
         $this->db->where('username', $username);
         $this->db->limit(1);
         $query = $this->db->get();
+        
         if ($query->num_rows() == 1) {
-            $verify_password = $this->app_lib->verify_password($password, $query->row()->password);
+            $row = $query->row();
+            // Debug logging
+            log_message('error', 'Auth Debug: User found for ' . $username);
+            
+            $verify_password = $this->app_lib->verify_password($password, $row->password);
+            
             if ($verify_password) {
-                return $query->row();
+                log_message('error', 'Auth Debug: Password verified for ' . $username);
+                return $row;
+            } else {
+                log_message('error', 'Auth Debug: Password mismatch for ' . $username);
             }
+        } else {
+            log_message('error', 'Auth Debug: User NOT found for ' . $username);
         }
         return false;
     }

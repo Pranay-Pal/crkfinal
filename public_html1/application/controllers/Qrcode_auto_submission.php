@@ -23,6 +23,7 @@ class Qrcode_auto_submission extends Admin_Controller
         $this->load->model('qrcode_auto_submission_model');
         $this->load->model('qrcode_attendance_model');
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
         $this->api_key = $this->data['global_config']['cron_secret_key'];
     }
 

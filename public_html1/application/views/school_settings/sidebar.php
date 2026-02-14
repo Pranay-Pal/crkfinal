@@ -21,7 +21,8 @@ if ($this->input->get('branch_id')) {
         <?php } if (get_permission('accounting_links', 'is_view')) {?>
             <li <?=$sub_page == 'school_settings/accounting_links' ? 'class="active"' : '';?>><a href="<?=base_url('school_settings/accounting_links' . $url)?>"><i class="fas fa-random"></i> <?=translate('accounting_links')?></a></li>
         <?php } if (get_permission('whatsapp_config', 'is_view')) {?>
-            <li <?=$sub_page == 'school_settings/whatsapp_settings' ? 'class="active"' : '';?>><a href="<?=base_url('school_settings/whatsapp_setting' . $url)?>"><i class="fab fa-whatsapp"></i> <?=translate('whatsapp_settings')?></a></li>
+            <li <?=$sub_page == 'school_settings/whatsapp_settings' ? 'class="active"' : '';?>><a href="<?=base_url('school_settings/whatsapp_setting' . $url)?>"><i class="fab fa-whatsapp"></i> <?=translate('whatsapp_chat_settings')?></a></li>
+            <li <?=$sub_page == 'school_settings/whatsapp_config' || $sub_page == 'school_settings/whatsapp_template' ? 'class="active"' : '';?>><a href="<?=base_url('school_settings/whatsapp_notification_config' . $url)?>"><i class="fab fa-whatsapp-square"></i> <?=translate('whatsapp_notification_config')?></a></li>
         <?php } if (moduleIsEnabled('attendance')) { ?>
             <li <?=$sub_page == 'school_settings/attendance_type' ? 'class="active"' : '';?>><a href="<?=base_url('school_settings/attendance_type' . $url)?>"><i class="fa-solid fa-signal"></i> <?=translate('attendance_type')?></a></li>
         <?php } ?>

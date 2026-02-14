@@ -23,6 +23,7 @@ class Student extends Admin_Controller
         $this->load->model('student_model');
         $this->load->model('email_model');
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
         $this->load->model('student_fields_model');
         $this->load->model('transport_fees_model');
     }
@@ -313,6 +314,7 @@ class Student extends Admin_Controller
                 $this->email_model->studentAdmission($studentData);
                 // send account activate sms
                 $this->sms_model->send_sms($arrayEnroll, 1);
+                $this->whatsapp_model->send_whatsapp($arrayEnroll, 1);
 
                 set_alert('success', translate('information_has_been_saved_successfully'));
                 $url = base_url('student/add');

@@ -994,4 +994,177 @@ class School_settings extends Admin_Controller
         $this->data['title'] = translate('student_parent_panel');
         $this->load->view('layout/index', $this->data);
     }
+
+    public function whatsapp_notification_config()
+    {
+        if (!get_permission('whatsapp_config', 'is_view')) {
+            access_denied();
+        }
+        $branchID = $this->school_model->getBranchID();
+        $this->data['branch_id'] = $branchID;
+        $this->data['config'] = $this->school_model->getWhatsappConfig();
+        $this->data['title'] = translate('whatsapp_notification_config');
+        $this->data['sub_page'] = 'school_settings/whatsapp_config';
+        $this->data['main_menu'] = 'school_m';
+        $this->load->view('layout/index', $this->data);
+    }
+
+    public function whatsapp_active()
+    {
+        if (!get_permission('whatsapp_config', 'is_add')) {
+            ajax_access_denied();
+        }
+        $branchID = $this->school_model->getBranchID();
+        $provider = $this->input->post('whatsapp_service_provider');
+        
+        // Reset all to inactive
+        $this->db->where('branch_id', $branchID)->update('whatsapp_credential', array('is_active' => 0));
+
+        // Set selected to active
+        if ($provider != 'disabled') {
+            $this->db->where('sms_api_id', $provider);
+            $this->db->where('branch_id', $branchID);
+            $q = $this->db->get('whatsapp_credential');
+            if ($q->num_rows() > 0) {
+                $this->db->where('id', $q->row()->id);
+                $this->db->update('whatsapp_credential', array('is_active' => 1));
+            } else {
+                // If row doesn't exist, create it (empty) but active
+                $arrayData = array(
+                    'sms_api_id' => $provider,
+                    'branch_id' => $branchID,
+                    'is_active' => 1
+                );
+                $this->db->insert('whatsapp_credential', $arrayData);
+            }
+        }
+        
+        $message = translate('information_has_been_saved_successfully');
+        $array = array('status' => 'success', 'message' => $message);
+        echo json_encode($array);
+    }
+
+    public function whatsapp_save_twilio()
+    {
+        if (!get_permission('whatsapp_config', 'is_add')) {
+            ajax_access_denied();
+        }
+        $branchID = $this->school_model->getBranchID();
+        $this->form_validation->set_rules('twilio_sid', translate('account_sid'), 'trim|required');
+        $this->form_validation->set_rules('twilio_auth_token', translate('authentication_token'), 'trim|required');
+        $this->form_validation->set_rules('sender_number', translate('sender_number'), 'trim|required');
+        if ($this->form_validation->run() !== false) {
+            $arrayTwilio = array(
+                'field_one' => $this->input->post('twilio_sid'),
+                'field_two' => $this->input->post('twilio_auth_token'),
+                'field_three' => $this->input->post('sender_number'),
+            );
+            $this->db->where('sms_api_id', 1);
+            $this->db->where('branch_id', $branchID);
+            $q = $this->db->get('whatsapp_credential');
+            if ($q->num_rows() == 0) {
+                $arrayTwilio['sms_api_id'] = 1;
+                $arrayTwilio['branch_id'] = $branchID;
+                $this->db->insert('whatsapp_credential', $arrayTwilio);
+            } else {
+                $this->db->where('id', $q->row()->id);
+                $this->db->update('whatsapp_credential', $arrayTwilio);
+            }
+            $message = translate('information_has_been_saved_successfully');
+            $array = array('status' => 'success', 'message' => $message);
+        } else {
+            $error = $this->form_validation->error_array();
+            $array = array('status' => 'fail', 'error' => $error);
+        }
+        echo json_encode($array);
+    }
+
+    public function whatsapp_save_meta()
+    {
+        if (!get_permission('whatsapp_config', 'is_add')) {
+            ajax_access_denied();
+        }
+        $branchID = $this->school_model->getBranchID();
+        $this->form_validation->set_rules('phone_number_id', 'Phone Number ID', 'trim|required');
+        $this->form_validation->set_rules('waba_id', 'WhatsApp Business Account ID', 'trim|required');
+        $this->form_validation->set_rules('meta_access_token', 'Permanent Access Token', 'trim|required');
+        $this->form_validation->set_rules('sender_number', translate('sender_number'), 'trim|required');
+
+        if ($this->form_validation->run() !== false) {
+            $arrayMeta = array(
+                'field_one' => $this->input->post('phone_number_id'),
+                'field_two' => $this->input->post('waba_id'),
+                'field_three' => $this->input->post('meta_access_token'),
+                'field_four' => $this->input->post('sender_number'),
+            );
+            $this->db->where('sms_api_id', 2);
+            $this->db->where('branch_id', $branchID);
+            $q = $this->db->get('whatsapp_credential');
+            if ($q->num_rows() == 0) {
+                $arrayMeta['sms_api_id'] = 2;
+                $arrayMeta['branch_id'] = $branchID;
+                $this->db->insert('whatsapp_credential', $arrayMeta);
+            } else {
+                $this->db->where('id', $q->row()->id);
+                $this->db->update('whatsapp_credential', $arrayMeta);
+            }
+            $message = translate('information_has_been_saved_successfully');
+            $array = array('status' => 'success', 'message' => $message);
+        } else {
+            $error = $this->form_validation->error_array();
+            $array = array('status' => 'fail', 'error' => $error);
+        }
+        echo json_encode($array);
+    }
+
+    public function whatsapp_template()
+    {
+         if (!get_permission('whatsapp_config', 'is_view')) {
+            access_denied();
+        }
+        $branchID = $this->school_model->getBranchID();
+        $this->data['branch_id'] = $branchID;
+        $this->data['templatelist'] = $this->app_lib->get_table('sms_template');
+        $this->data['title'] = translate('whatsapp_triggers');
+        $this->data['sub_page'] = 'school_settings/whatsapp_template';
+        $this->data['main_menu'] = 'school_m';
+        $this->load->view('layout/index', $this->data);
+    }
+
+    public function whatsapp_trigger_save()
+    {
+        if (!get_permission('whatsapp_config', 'is_add')) {
+            ajax_access_denied();
+        }
+        $this->form_validation->set_rules('template_body', translate('body'), 'required');
+        if ($this->form_validation->run() !== false) {
+            $branchID = $this->school_model->getBranchID();
+            $templateID = $this->input->post('template_id');
+            $notify_student = isset($_POST['notify_student']) ? 1 : 0;
+            $notify_parent = isset($_POST['notify_parent']) ? 1 : 0;
+            $arrayTemplate = array(
+                'notify_student' => $notify_student,
+                'notify_parent' => $notify_parent,
+                'template_body' => $this->input->post('template_body'),
+                'template_id' => $templateID,
+                'branch_id' => $branchID,
+            );
+
+            $this->db->where('template_id', $templateID);
+            $this->db->where('branch_id', $branchID);
+            $q = $this->db->get('whatsapp_template_details');
+            if ($q->num_rows() == 0) {
+                $this->db->insert('whatsapp_template_details', $arrayTemplate);
+            } else {
+                $this->db->where('id', $q->row()->id);
+                $this->db->update('whatsapp_template_details', $arrayTemplate);
+            }
+            $message = translate('the_configuration_has_been_updated');
+            $array = array('status' => 'success', 'message' => $message);
+        } else {
+            $error = $this->form_validation->error_array();
+            $array = array('status' => 'fail', 'error' => $error);
+        }
+        echo json_encode($array);
+    }
 }

@@ -20,6 +20,7 @@ class Exam extends Admin_Controller
         $this->load->model('exam_model');
         $this->load->model('subject_model');
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
         $this->load->model('email_model');
         $this->load->model('marksheet_template_model');
         $this->load->model('exam_progress_model');
@@ -429,6 +430,7 @@ class Exam extends Admin_Controller
 							$this->db->insert('mark', $arrayMarks);
 							// send exam results sms
 							$this->sms_model->send_sms($arrayMarks, 5);
+							$this->whatsapp_model->send_whatsapp($arrayMarks, 5);
 						}
                     }
                 }

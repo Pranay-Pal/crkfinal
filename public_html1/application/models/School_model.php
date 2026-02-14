@@ -80,4 +80,12 @@ class School_model extends MY_Model
         return $api;
     }
 
+    public function getWhatsappConfig()
+    {
+        $branchID = $this->getBranchID();
+        $twilio = $this->db->get_where('whatsapp_credential', array('sms_api_id' => 1, 'branch_id' => $branchID))->row_array();
+        $meta = $this->db->get_where('whatsapp_credential', array('sms_api_id' => 2, 'branch_id' => $branchID))->row_array();
+        return array('twilio' => $twilio, 'meta' => $meta);
+    }
+
 }

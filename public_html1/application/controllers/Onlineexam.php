@@ -20,6 +20,7 @@ class Onlineexam extends Admin_Controller
         $this->load->model('onlineexam_model');
         $this->load->model('email_model');
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
         $this->load->model('subject_model');
         $this->data['headerelements'] = array(
             'css' => array(
@@ -571,6 +572,7 @@ class Onlineexam extends Admin_Controller
                     $row['exam_fee'] = $exam_fee;
                     // send email/sms
                     $this->sms_model->sendOnlineExam($row);
+                    $this->whatsapp_model->sendOnlineExam($row);
                     $this->email_model->onlineExamPublish($row);
                 }
             }

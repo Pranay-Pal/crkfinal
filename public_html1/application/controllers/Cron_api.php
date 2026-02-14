@@ -18,6 +18,7 @@ class Cron_api extends MY_Controller
         parent::__construct();
         $this->load->model('fees_model');
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
         $this->load->model('sendsmsmail_model');
         $this->api_key = $this->data['global_config']['cron_secret_key'];
     }
@@ -92,6 +93,7 @@ class Cron_api extends MY_Controller
                     $stuRow['date_of_submission'] = $row['date_of_submission'];
                     $stuRow['subject_id'] = $row['subject_id'];
                     $this->sms_model->sendHomework($stuRow);
+                    $this->whatsapp_model->sendHomework($stuRow);
                 }
             }
         }
@@ -128,6 +130,7 @@ class Cron_api extends MY_Controller
             }
             foreach ($studentList as $stuRow) {
                 $this->sms_model->feeReminder($stuRow, $row);
+                $this->whatsapp_model->feeReminder($stuRow, $row);
             }
         }
     }

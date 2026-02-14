@@ -20,6 +20,7 @@ class Attendance_period extends Admin_Controller
         $this->load->model('attendance_model');
         $this->load->model('attendance_period_model');
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
         if (!moduleIsEnabled('attendance')) {
             access_denied();
         }
@@ -81,6 +82,7 @@ class Attendance_period extends Admin_Controller
                 if ($attStatus == 'A') {
                     $arrayAttendance['student_id'] = $studentID;
                     $this->sms_model->send_sms($arrayAttendance, 3);
+                    $this->whatsapp_model->send_whatsapp($arrayAttendance, 3);
                 }
             }
             set_alert('success', translate('information_has_been_updated_successfully'));

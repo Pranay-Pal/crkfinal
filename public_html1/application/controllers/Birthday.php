@@ -18,6 +18,7 @@ class Birthday extends Admin_Controller
         parent::__construct();
         $this->load->model('birthday_model');
         $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
     }
 
     public function index()
@@ -66,6 +67,7 @@ class Birthday extends Admin_Controller
                 if (!empty($arrayID)) {
                     foreach ($arrayID as $key => $row) {
                         $this->sms_model->sendBirthdayStudentWishes(['student_id' => $row]);
+                        $this->whatsapp_model->sendBirthdayStudentWishes(['student_id' => $row]);
                     }
                 }
             } else {
@@ -117,6 +119,7 @@ class Birthday extends Admin_Controller
                 if (!empty($arrayID)) {
                     foreach ($arrayID as $key => $row) {
                         $this->sms_model->sendBirthdayStaffWishes(['staff_id' => $row]);
+                        $this->whatsapp_model->sendBirthdayStaffWishes(['staff_id' => $row]);
                     }
                 }
             } else {

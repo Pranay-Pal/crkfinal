@@ -20,6 +20,8 @@ class Fees extends Admin_Controller
     {
         parent::__construct();
         $this->load->model('fees_model');
+        $this->load->model('sms_model');
+        $this->load->model('whatsapp_model');
         $this->load->model('email_model');
         $this->load->library('datatables');
         if (!moduleIsEnabled('student_accounting')) {
@@ -811,6 +813,7 @@ class Fees extends Admin_Controller
                     'paid_date' => _d($date),
                 );
                 $this->sms_model->send_sms($arrayData, 2);
+                $this->whatsapp_model->send_whatsapp($arrayData, 2);
             }
             set_alert('success', translate('information_has_been_saved_successfully'));
             $array = array('status' => 'success');
@@ -1260,6 +1263,7 @@ class Fees extends Admin_Controller
                     'paid_date' => $date,
                 );
                 $this->sms_model->send_sms($arrayData, 2);
+                $this->whatsapp_model->send_whatsapp($arrayData, 2);
             }
             set_alert('success', translate('information_has_been_saved_successfully'));
             $array = array('status' => 'success');
@@ -1430,6 +1434,7 @@ class Fees extends Admin_Controller
                     'paid_date' => _d($date),
                 );
                 $this->sms_model->send_sms($arrayData, 2);
+                $this->whatsapp_model->send_whatsapp($arrayData, 2);
             }
             set_alert('success', translate('information_has_been_saved_successfully'));
             $array = array('status' => 'success');
